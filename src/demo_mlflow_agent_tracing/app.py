@@ -2,21 +2,31 @@
 
 import json
 import logging
+import os
+import secrets
 from typing import Any, AsyncIterator
 
-import chainlit as cl
 import mlflow
 from langchain_core.messages import AIMessageChunk
 
 from demo_mlflow_agent_tracing.agent import build_agent, format_config, format_context, format_input
 from demo_mlflow_agent_tracing.settings import Settings
 
+# Start logger
+logging.basicConfig(level=logging.INFO, format="%(asctime)s - %(levelname)s - %(name)s - %(message)s")
+logger = logging.getLogger(__name__)
+
 # Validate settings
 settings = Settings()
 
-# Start logger
-logger = logging.getLogger(__name__)
-logging.basicConfig(level=logging.INFO, format="%(asctime)s - %(levelname)s - %(name)s - %(message)s")
+# Ensure Chainlit has an auth secret when auth is enabled.
+auth_secret = settings.CHAINLIT_AUTH_SECRET.get_secret_value() if settings.CHAINLIT_AUTH_SECRET else None
+if not auth_secret:
+    auth_secret = secrets.token_urlsafe(32)
+    logger.warning("CHAINLIT_AUTH_SECRET not set; generated an ephemeral secret for this run.")
+os.environ["CHAINLIT_AUTH_SECRET"] = auth_secret
+
+import chainlit as cl
 
 # Log settings
 logger.info(f"Settings loaded: {settings}")
